@@ -3,6 +3,16 @@
 These workflows test the [Cosmos Agent Branching development fork](https://github.com/TheovanKraay/cosmos-agent-branching).
 Its upstream is [AzureCosmosDB/cosmos-agent-branching](https://github.com/AzureCosmosDB/cosmos-agent-branching).
 
+## Published image scale (no source build)
+
+Dispatch `image-scale.yml` on `main` for two then four concurrent SDK workers.
+Each trial seeds 1,000 synthetic orders, then each worker replaces the same 200
+order IDs on its own branch. The trial verifies isolation again after all writes
+finish and reports setup, mixed read/write throughput, and time through cleanup.
+This tests the emulator, not coding-agent productivity. The Actions token needs
+read access to the pinned GHCR package; a denied pull stops the run before scale
+testing. No library checkout or build fallback is used.
+
 ## One-command rename check (GitHub-hosted)
 
 From any directory with the GitHub CLI signed in, run:

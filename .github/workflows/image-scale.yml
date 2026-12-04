@@ -1,0 +1,42 @@
+name: Published appliance SDK scale
+on: workflow_dispatch
+permissions:
+  contents: read
+  packages: read
+jobs:
+  scale:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COSMOS_BRANCH_APPLIANCE_IMAGE: ghcr.io/azurecosmosdb/cosmos-agent-branching/appliance@sha256:2f0a174cb6d54fbc3d7372844e571cd9fa6241b4a8a2b89ae6fc8155e069a3df
+      COSMOS_BRANCH_RUNTIME: docker
+    steps:
+      - name: Gate on access to the exact published image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$COSMOS_BRANCH_APPLIANCE_IMAGE"
+          docker logout ghcr.io
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare the client without building or checking out runtime source
+        run: |
+          cd "$RUNNER_TEMP"
+          id=$(docker create --pull=never "$COSMOS_BRANCH_APPLIANCE_IMAGE")
+          trap 'docker rm -v "$id" >/dev/null' EXIT
+          for name in client.py probe.py; do docker cp "$id:/app/$name" "$name"; done
+          python3 -m venv sdk
+          sdk/bin/python -m pip install azure-cosmos==4.17.1
+      - name: Verify and measure two and four simultaneous SDK workers
+        env:
+          PYTHONPATH: ${{ runner.temp }}
+        run: |
+          "$RUNNER_TEMP/sdk/bin/python" tests/image_scale.py >"$RUNNER_TEMP/scale.out" 2>"$RUNNER_TEMP/scale.err" || {
+            echo "::error::Image scale did not complete; no successful comparison. Runtime logs withheld."
+            grep -oE '^[A-Za-z]+(Error|Exception):' "$RUNNER_TEMP/scale.err" | tail -3 || :
+            exit 1
+          }
+          grep '^SDK scale:' "$RUNNER_TEMP/scale.out" | tee -a "$GITHUB_STEP_SUMMARY"
