@@ -19,8 +19,10 @@ public appliance anonymously and uses only synthetic inventory:
 - **Emulator versus itself:** run the same Python SDK operations on an ordinary
   Docker volume after a clean stop/start and on a fork of identically seeded
   data. Both arms use the emulator digest bundled in the pinned appliance.
-  Compare conditional writes using the pre-stop ETag, point reads, and paged
-  indexed queries after update, deletion and recreation. Report a fork-only
+  Compare conditional writes using the pre-stop ETag, point reads, and ordered
+  index query results after update, deletion and recreation. Compare the rows,
+  not page boundaries; the log says whether both arms actually used multiple
+  pages. Report a fork-only
   discrepancy separately from a shared unexpected result. No Azure account is used.
 
 The workflow runs when its tests change, or manually with

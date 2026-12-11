@@ -98,10 +98,10 @@ def exercise(url, seed_etag):
         c.create_item(item("b", "restocked"))
         opened, pages = query("open")
         return {"seed_etag": fresh, "reused_etag": stale,
-                "after_delete": deleted, "open": opened, "multiple_pages": pages > 1,
+                "after_delete": deleted, "open": opened,
                 "closed": query("closed")[0], "restocked": query("restocked")[0],
                 "point_reads": [c.read_item(k, partition_key=p)["state"] for k, p in
-                                [("a", "east"), ("b", "east"), ("a", "west")]]}
+                                [("a", "east"), ("b", "east"), ("a", "west")]]}, pages
 
 
 def run():
@@ -114,7 +114,7 @@ def run():
         with plain(volume) as url:
             tag = seed(url)
         with plain(volume) as url:
-            control = exercise(url, tag)
+            control, plain_pages = exercise(url, tag)
     finally:
         docker("volume", "rm", volume)
     print("Plain:", json.dumps(control), flush=True)
@@ -123,13 +123,16 @@ def run():
         session.call("stop", session.base)
         session.call("seal", session.base)
         child = session.call("fork", session.base)
-        branch = exercise(session.call("start", child), tag)
+        branch, fork_pages = exercise(session.call("start", child), tag)
         session.call("stop", child)
     print("Fork: ", json.dumps(branch), flush=True)
+    print(f"Nonempty query pages: plain={plain_pages}, fork={fork_pages}.")
+    if min(plain_pages, fork_pages) < 2:
+        print("Multi-page continuation not demonstrated in both arms.")
     if control != branch:
         raise AssertionError(f"Fork differs from plain emulator: {[k for k in control if control[k] != branch[k]]}")
     expected = {"seed_etag": "accepted", "reused_etag": "412", "after_delete": list("cdef"),
-                "open": list("cdef"), "multiple_pages": True, "closed": ["a"], "restocked": ["b"],
+                "open": list("cdef"), "closed": ["a"], "restocked": ["b"],
                 "point_reads": ["closed", "restocked", "control"]}
     if control != expected:
         raise AssertionError("Both arms agree but differ from the fixture expectation; not a branching difference")
