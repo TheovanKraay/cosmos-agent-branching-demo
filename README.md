@@ -6,7 +6,7 @@ Its upstream is [AzureCosmosDB/cosmos-agent-branching](https://github.com/AzureC
 ## Data correctness on native branches
 
 [Native branch data correctness](https://github.com/TheovanKraay/cosmos-agent-branching-demo/actions/workflows/image-correctness.yml)
-runs two independent tests on disposable Linux runners. It pulls the pinned
+runs three independent tests on disposable Linux runners. It pulls the pinned
 public appliance anonymously and uses only synthetic inventory:
 
 - **Transaction rollback:** a duplicate create must roll back an earlier replacement
@@ -16,6 +16,12 @@ public appliance anonymously and uses only synthetic inventory:
   different partitions. A follow-up must inherit the deletion, be able to
   recreate the item, and retain it across restart. The other partition and
   the sibling branch must keep their original values.
+- **Emulator versus itself:** run the same Python SDK operations on an ordinary
+  Docker volume after a clean stop/start and on a fork of identically seeded
+  data. Both arms use the emulator digest bundled in the pinned appliance.
+  Compare conditional writes using the pre-stop ETag, point reads, and paged
+  indexed queries after update, deletion and recreation. Report a fork-only
+  discrepancy separately from a shared unexpected result. No Azure account is used.
 
 The workflow runs when its tests change, or manually with
 `gh workflow run image-correctness.yml -R TheovanKraay/cosmos-agent-branching-demo`.
