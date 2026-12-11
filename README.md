@@ -3,6 +3,23 @@
 These workflows test the [Cosmos Agent Branching development fork](https://github.com/TheovanKraay/cosmos-agent-branching).
 Its upstream is [AzureCosmosDB/cosmos-agent-branching](https://github.com/AzureCosmosDB/cosmos-agent-branching).
 
+## Data correctness on native branches
+
+[Native branch data correctness](https://github.com/TheovanKraay/cosmos-agent-branching-demo/actions/workflows/image-correctness.yml)
+runs two independent tests on disposable Linux runners. It pulls the pinned
+public appliance anonymously and uses only synthetic inventory:
+
+- **Transaction rollback:** a duplicate create must roll back an earlier replacement
+  in the same partition batch. A valid batch must commit both changes on that
+  branch without changing its sibling.
+- **Partition-scoped deletion:** delete one of two items with the same ID in
+  different partitions. A follow-up must inherit the deletion, be able to
+  recreate the item, and retain it across restart. The other partition and
+  the sibling branch must keep their original values.
+
+The workflow runs when its tests change, or manually with
+`gh workflow run image-correctness.yml -R TheovanKraay/cosmos-agent-branching-demo`.
+
 ## Published image scale (no source build)
 
 Dispatch `image-scale.yml` on `main` for two then four concurrent SDK workers.
